@@ -1,0 +1,791 @@
+¡Excelente decisión! FastAPI es perfecto para tu caso. Aquí tienes un README completo y profesional para tu API de CimaReviews:
+
+```markdown
+# CimaReviews API
+
+API RESTful para la aplicación de reseñas de negocios alimenticios CimaReviews. Construida con **FastAPI** y **Python**, proporciona endpoints para gestión de usuarios, negocios, reseñas, reportes y eventos.
+
+## Características
+
+- ✅ **Autenticación JWT** - Segura y stateless
+- ✅ **Documentación automática** - Swagger UI y ReDoc
+- ✅ **Validación de datos** - Con Pydantic
+- ✅ **Async/Await** - Alto rendimiento
+- ✅ **Base de datos** - PostgreSQL con SQLAlchemy (async)
+- ✅ **Caché** - Redis para datos frecuentes
+- ✅ **Rate limiting** - Protección contra abusos
+- ✅ **Manejo de archivos** - Subida de imágenes a S3/CDN
+- ✅ **Geolocalización** - Búsqueda por proximidad con PostGIS
+- ✅ **Tests** - Cobertura > 80%
+
+## Requisitos Previos
+
+- **Python**: >=3.10
+- **PostgreSQL**: >=14 (con extensión PostGIS)
+- **Redis**: >=6.0 (opcional para caché)
+- **Docker** y **Docker Compose** (para desarrollo)
+
+## Instalación Rápida
+
+### Usando Docker (Recomendado)
+
+```bash
+# Clonar el repositorio
+git clone https://github.com/tuusuario/cimareviews-api.git
+cd cimareviews-api
+
+# Copiar variables de entorno
+cp .env.example .env
+
+# Levantar servicios
+docker-compose up -d
+
+# Ejecutar migraciones
+docker-compose exec api alembic upgrade head
+
+# Cargar datos iniciales
+docker-compose exec api python scripts/seed_data.py
+```
+
+### Instalación Local
+
+```bash
+# Crear entorno virtual
+python -m venv venv
+source venv/bin/activate  # Linux/Mac
+# o
+venv\Scripts\activate  # Windows
+
+# Instalar dependencias
+pip install -r requirements.txt
+
+# Configurar base de datos
+createdb cimareviews_db
+psql -d cimareviews_db -c "CREATE EXTENSION postgis;"
+
+# Configurar variables de entorno
+cp .env.example .env
+# Editar .env con tus configuraciones
+
+# Ejecutar migraciones
+alembic upgrade head
+
+# Iniciar servidor de desarrollo
+uvicorn app.main:app --reload --port 8000
+```
+
+## Estructura del Proyecto
+
+```
+cimareviews-api/
+├── app/
+│   ├── __init__.py
+│   ├── main.py                 # Punto de entrada de la app
+│   ├── config.py               # Configuración (env vars)
+│   │
+│   ├── api/                    # Capa de rutas/endpoints
+│   │   ├── __init__.py
+│   │   ├── dependencies.py     # Dependencias comunes (auth, DB)
+│   │   ├── v1/                 # Versión 1 de la API
+│   │   │   ├── __init__.py
+│   │   │   ├── auth.py         # /auth endpoints
+│   │   │   ├── users.py        # /users endpoints
+│   │   │   ├── businesses.py   # /businesses endpoints
+│   │   │   ├── reviews.py      # /reviews endpoints
+│   │   │   ├── reports.py      # /reports endpoints
+│   │   │   └── events.py       # /events endpoints
+│   │   │
+│   │   └── deps/               # Dependencias reutilizables
+│   │       ├── auth.py         # get_current_user, etc.
+│   │       ├── database.py     # get_db_session
+│   │       └── pagination.py   # pagination params
+│   │
+│   ├── core/                   # Núcleo de la app
+│   │   ├── __init__.py
+│   │   ├── security.py         # JWT, hashing, etc.
+│   │   ├── email.py            # Envío de emails
+│   │   ├── upload.py           # Manejo de archivos (S3)
+│   │   └── geolocation.py      # Funciones geoespaciales
+│   │
+│   ├── models/                 # Modelos SQLAlchemy (DB)
+│   │   ├── __init__.py
+│   │   ├── base.py
+│   │   ├── user.py
+│   │   ├── business.py
+│   │   ├── review.py
+│   │   ├── report.py
+│   │   └── event.py
+│   │
+│   ├── schemas/                # Schemas Pydantic (validación)
+│   │   ├── __init__.py
+│   │   ├── user.py
+│   │   ├── business.py
+│   │   ├── review.py
+│   │   ├── report.py
+│   │   ├── event.py
+│   │   └── common.py           # Pagination, responses
+│   │
+│   ├── services/               # Lógica de negocio
+│   │   ├── __init__.py
+│   │   ├── user_service.py
+│   │   ├── business_service.py
+│   │   ├── review_service.py
+│   │   ├── report_service.py
+│   │   └── event_service.py
+│   │
+│   ├── repositories/           # Acceso a datos
+│   │   ├── __init__.py
+│   │   ├── base.py             # CRUD base
+│   │   ├── user_repository.py
+│   │   ├── business_repository.py
+│   │   ├── review_repository.py
+│   │   ├── report_repository.py
+│   │   └── event_repository.py
+│   │
+│   └── utils/                  # Utilidades
+│       ├── __init__.py
+│       ├── logger.py
+│       ├── validators.py
+│       └── formatters.py
+│
+├── migrations/                 # Migraciones Alembic
+│   └── versions/
+│
+├── tests/                      # Pruebas
+│   ├── __init__.py
+│   ├── conftest.py             # Fixtures
+│   ├── test_api/
+│   │   ├── test_auth.py
+│   │   ├── test_businesses.py
+│   │   └── ...
+│   ├── test_services/
+│   └── test_repositories/
+│
+├── scripts/                    # Scripts útiles
+│   ├── seed_data.py           # Datos de prueba
+│   ├── backup_db.py
+│   └── generate_docs.py
+│
+├── docker/
+│   ├── Dockerfile
+│   └── entrypoint.sh
+│
+├── requirements/
+│   ├── base.txt               # Dependencias base
+│   ├── dev.txt                # Desarrollo
+│   └── prod.txt               # Producción
+│
+├── .env.example                # Variables de entorno ejemplo
+├── .dockerignore
+├── .gitignore
+├── docker-compose.yml
+├── alembic.ini                # Configuración migraciones
+└── pyproject.toml             # Configuración del proyecto
+```
+
+## Arquitectura
+
+### Diagrama de Capas
+
+```mermaid
+graph TB
+    subgraph "Clientes"
+        A[App Flutter]
+        B[Web Browser]
+    end
+    
+    subgraph "API Layer"
+        C[FastAPI Routes]
+        D[Middleware<br/>Auth, Rate Limit, CORS]
+    end
+    
+    subgraph "Service Layer"
+        E[Business Services]
+        F[Domain Logic]
+    end
+    
+    subgraph "Repository Layer"
+        G[SQLAlchemy Repositories]
+    end
+    
+    subgraph "Data Layer"
+        H[(PostgreSQL<br/>+ PostGIS)]
+        I[(Redis Cache)]
+        J[Object Storage<br/>S3/MinIO]
+    end
+    
+    A --> C
+    B --> C
+    C --> D
+    D --> E
+    E --> F
+    F --> G
+    G --> H
+    G --> I
+    E --> J
+```
+
+### Modelo de Datos
+
+```mermaid
+erDiagram
+    User ||--o{ Business : owns
+    User ||--o{ Review : writes
+    User ||--o{ Report : creates
+    User {
+        uuid id PK
+        string email UK
+        string name
+        string hashed_password
+        string role
+        timestamp created_at
+    }
+    
+    Business ||--o{ Review : has
+    Business ||--o{ Product : has
+    Business {
+        uuid id PK
+        string name
+        uuid owner_id FK
+        geometry location
+        float avg_rating
+        string[] categories
+        timestamp created_at
+    }
+    
+    Review ||--o{ Report : can_be_reported
+    Review {
+        uuid id PK
+        uuid business_id FK
+        uuid user_id FK
+        int rating
+        text comment
+        string[] images
+        timestamp created_at
+    }
+    
+    Report {
+        uuid id PK
+        string reason
+        uuid reporter_id FK
+        uuid reported_user_id FK
+        uuid business_id FK
+        uuid review_id FK
+        string status
+        timestamp created_at
+    }
+    
+    Event ||--o{ EventBusiness : has
+    Event {
+        uuid id PK
+        string title
+        text description
+        timestamp date
+        string image_url
+    }
+    
+    EventBusiness {
+        uuid event_id FK
+        uuid business_id FK
+    }
+```
+
+## Endpoints Principales
+
+### Autenticación (`/api/v1/auth`)
+
+| Método | Endpoint | Descripción | Autenticación |
+|--------|----------|-------------|---------------|
+| POST | `/auth/register` | Registrar nuevo usuario | ❌ |
+| POST | `/auth/login` | Iniciar sesión (JWT) | ❌ |
+| POST | `/auth/logout` | Cerrar sesión | ✅ |
+| POST | `/auth/refresh` | Refrescar token | ✅ |
+| POST | `/auth/change-password` | Cambiar contraseña | ✅ |
+| POST | `/auth/forgot-password` | Recuperar contraseña | ❌ |
+
+### Usuarios (`/api/v1/users`)
+
+| Método | Endpoint | Descripción | Autenticación |
+|--------|----------|-------------|---------------|
+| GET | `/users/me` | Obtener perfil propio | ✅ |
+| PUT | `/users/me` | Actualizar perfil propio | ✅ |
+| GET | `/users/{user_id}` | Obtener perfil de otro usuario | ✅ |
+| GET | `/users/{user_id}/reviews` | Reseñas de un usuario | ✅ |
+| GET | `/users` | Listar usuarios (admin) | 🔒 Admin |
+
+### Negocios (`/api/v1/businesses`)
+
+| Método | Endpoint | Descripción | Autenticación |
+|--------|----------|-------------|---------------|
+| GET | `/businesses` | Listar negocios (paginated) | ❌ |
+| GET | `/businesses/nearby` | Negocios cercanos (geolocalización) | ❌ |
+| GET | `/businesses/search` | Búsqueda por texto | ❌ |
+| GET | `/businesses/{business_id}` | Detalle del negocio | ❌ |
+| POST | `/businesses` | Crear negocio | ✅ |
+| PUT | `/businesses/{business_id}` | Actualizar negocio | ✅ (owner/admin) |
+| DELETE | `/businesses/{business_id}` | Eliminar negocio | ✅ (owner/admin) |
+| GET | `/businesses/{business_id}/reviews` | Reseñas del negocio | ❌ |
+
+### Reseñas (`/api/v1/reviews`)
+
+| Método | Endpoint | Descripción | Autenticación |
+|--------|----------|-------------|---------------|
+| POST | `/reviews` | Crear reseña | ✅ |
+| PUT | `/reviews/{review_id}` | Editar reseña | ✅ (author/admin) |
+| DELETE | `/reviews/{review_id}` | Eliminar reseña | ✅ (author/admin) |
+| POST | `/reviews/{review_id}/report` | Reportar reseña | ✅ |
+
+### Reportes (`/api/v1/reports`)
+
+| Método | Endpoint | Descripción | Autenticación |
+|--------|----------|-------------|---------------|
+| GET | `/reports` | Listar reportes | 🔒 Moderator+ |
+| PUT | `/reports/{report_id}` | Actualizar estado | 🔒 Moderator+ |
+| GET | `/reports/pending` | Reportes pendientes | 🔒 Moderator+ |
+
+### Eventos (`/api/v1/events`)
+
+| Método | Endpoint | Descripción | Autenticación |
+|--------|----------|-------------|---------------|
+| GET | `/events` | Listar eventos | ❌ |
+| GET | `/events/upcoming` | Próximos eventos | ❌ |
+| GET | `/events/{event_id}` | Detalle del evento | ❌ |
+| POST | `/events/{event_id}/register` | Registrar negocio | ✅ (owner) |
+
+## Variables de Entorno
+
+```env
+# APP
+APP_NAME="CimaReviews API"
+APP_VERSION="1.0.0"
+ENVIRONMENT="development"  # development, staging, production
+DEBUG=True
+SECRET_KEY="your-secret-key-here"
+
+# DATABASE
+DATABASE_URL="postgresql+asyncpg://user:pass@localhost:5432/cimareviews_db"
+DATABASE_POOL_SIZE=20
+DATABASE_MAX_OVERFLOW=40
+
+# REDIS
+REDIS_URL="redis://localhost:6379/0"
+REDIS_CACHE_TTL=3600
+
+# JWT
+JWT_SECRET_KEY="your-jwt-secret"
+JWT_ALGORITHM="HS256"
+JWT_ACCESS_TOKEN_EXPIRE_MINUTES=30
+JWT_REFRESH_TOKEN_EXPIRE_DAYS=7
+
+# FILE UPLOAD
+UPLOAD_BACKEND="s3"  # local, s3
+UPLOAD_MAX_SIZE=5242880  # 5MB
+ALLOWED_EXTENSIONS=".jpg,.jpeg,.png,.webp"
+S3_BUCKET_NAME="cimareviews-images"
+S3_REGION="us-east-1"
+S3_ENDPOINT_URL=""  # Para MinIO local
+CLOUDFRONT_URL=""
+
+# EMAIL
+SMTP_HOST="smtp.gmail.com"
+SMTP_PORT=587
+SMTP_USER="noreply@cimareviews.com"
+SMTP_PASSWORD="your-smtp-password"
+EMAIL_FROM="CimaReviews <noreply@cimareviews.com>"
+
+# RATE LIMITING
+RATE_LIMIT_PER_MINUTE=60
+RATE_LIMIT_PER_HOUR=1000
+
+# GEOLOCATION
+GEOCODING_API_KEY="your-geocoding-key"
+DEFAULT_SEARCH_RADIUS_KM=10
+
+# CORS
+CORS_ORIGINS='["http://localhost:3000","https://cimareviews.com"]'
+
+# LOGGING
+LOG_LEVEL="INFO"
+LOG_FORMAT="json"
+```
+
+## Configuración con Docker
+
+**`docker-compose.yml`**
+```yaml
+version: '3.8'
+
+services:
+  api:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      - DATABASE_URL=postgresql+asyncpg://cimareviews:password@postgres:5432/cimareviews_db
+      - REDIS_URL=redis://redis:6379/0
+    depends_on:
+      - postgres
+      - redis
+    volumes:
+      - ./app:/app
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+
+  postgres:
+    image: postgis/postgis:14-3.4
+    environment:
+      - POSTGRES_USER=cimareviews
+      - POSTGRES_PASSWORD=password
+      - POSTGRES_DB=cimareviews_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+
+  minio:
+    image: minio/minio
+    command: server /data --console-address ":9001"
+    environment:
+      - MINIO_ROOT_USER=minioadmin
+      - MINIO_ROOT_PASSWORD=minioadmin
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    volumes:
+      - minio_data:/data
+
+volumes:
+  postgres_data:
+  redis_data:
+  minio_data:
+```
+
+## Ejemplos de Uso
+
+### Registrar Usuario
+
+```bash
+curl -X POST "http://localhost:8000/api/v1/auth/register" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "email": "usuario@example.com",
+    "password": "SecurePass123",
+    "name": "Usuario Ejemplo"
+  }'
+```
+
+**Respuesta:**
+```json
+{
+  "id": "123e4567-e89b-12d3-a456-426614174000",
+  "email": "usuario@example.com",
+  "name": "Usuario Ejemplo",
+  "role": "customer",
+  "created_at": "2024-01-15T10:30:00Z"
+}
+```
+
+### Iniciar Sesión
+
+```bash
+curl -X POST "http://localhost:8000/api/v1/auth/login" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "email": "usuario@example.com",
+    "password": "SecurePass123"
+  }'
+```
+
+**Respuesta:**
+```json
+{
+  "access_token": "eyJhbGciOiJIUzI1NiIs...",
+  "refresh_token": "eyJhbGciOiJIUzI1NiIs...",
+  "token_type": "bearer",
+  "expires_in": 1800,
+  "user": {
+    "id": "123e4567-e89b-12d3-a456-426614174000",
+    "email": "usuario@example.com",
+    "name": "Usuario Ejemplo"
+  }
+}
+```
+
+### Crear Negocio
+
+```bash
+curl -X POST "http://localhost:8000/api/v1/businesses" \
+  -H "Authorization: Bearer YOUR_ACCESS_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "La Buena Pizza",
+    "description": "La mejor pizza artesanal de la ciudad",
+    "location": {
+      "latitude": 20.659698,
+      "longitude": -103.349609
+    },
+    "address": "Av. Chapultepec 123, Guadalajara",
+    "categories": ["PIZZA", "ITALIANA"],
+    "phone": "+523312345678"
+  }'
+```
+
+### Buscar Negocios Cercanos
+
+```bash
+curl -X GET "http://localhost:8000/api/v1/businesses/nearby?lat=20.659698&lng=-103.349609&radius=5"
+```
+
+**Respuesta:**
+```json
+{
+  "data": [
+    {
+      "id": "456e7890-f12a-34b5-c678-901234567890",
+      "name": "La Buena Pizza",
+      "distance_km": 1.2,
+      "avg_rating": 4.8,
+      "categories": ["PIZZA", "ITALIANA"]
+    }
+  ],
+  "total": 1,
+  "page": 1,
+  "size": 20
+}
+```
+
+### Crear Reseña
+
+```bash
+curl -X POST "http://localhost:8000/api/v1/reviews" \
+  -H "Authorization: Bearer YOUR_ACCESS_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "business_id": "456e7890-f12a-34b5-c678-901234567890",
+    "rating": 5,
+    "comment": "Excelente pizza, el servicio fue increíble"
+  }'
+```
+
+## Dependencias Principales
+
+```txt
+# requirements/base.txt
+
+# Core
+fastapi==0.109.0
+uvicorn[standard]==0.27.0
+python-dotenv==1.0.0
+
+# Database
+sqlalchemy==2.0.25
+asyncpg==0.29.0
+alembic==1.13.0
+geoalchemy2==0.14.0
+
+# Validation & Serialization
+pydantic==2.5.3
+pydantic-settings==2.1.0
+
+# Authentication
+python-jose[cryptography]==3.3.0
+passlib[bcrypt]==1.7.4
+python-multipart==0.0.6
+
+# Caching & Queue
+redis==5.0.1
+celery==5.3.4
+
+# File Storage
+boto3==1.34.0
+Pillow==10.2.0
+
+# Email
+fastapi-mail==1.4.1
+
+# Geolocation
+geopy==2.4.1
+
+# Monitoring & Logging
+prometheus-fastapi-instrumentator==6.1.0
+loguru==0.7.2
+
+# Utils
+tenacity==8.2.3
+python-dateutil==2.8.2
+```
+
+## Pruebas
+
+### Ejecutar Tests
+
+```bash
+# Todos los tests
+pytest
+
+# Con cobertura
+pytest --cov=app --cov-report=html
+
+# Tests específicos
+pytest tests/test_api/test_businesses.py
+
+# Modo verbose
+pytest -v
+```
+
+### Ejemplo de Test
+
+**`tests/test_api/test_auth.py`**
+```python
+import pytest
+from httpx import AsyncClient
+
+@pytest.mark.asyncio
+async def test_register_user(client: AsyncClient):
+    response = await client.post("/api/v1/auth/register", json={
+        "email": "test@example.com",
+        "password": "SecurePass123",
+        "name": "Test User"
+    })
+    
+    assert response.status_code == 201
+    data = response.json()
+    assert data["email"] == "test@example.com"
+    assert "id" in data
+
+@pytest.mark.asyncio
+async def test_login_success(client: AsyncClient, test_user):
+    response = await client.post("/api/v1/auth/login", json={
+        "email": test_user.email,
+        "password": "testpass123"
+    })
+    
+    assert response.status_code == 200
+    assert "access_token" in response.json()
+```
+
+## Despliegue
+
+### Usando Docker Compose (Producción)
+
+```yaml
+# docker-compose.prod.yml
+version: '3.8'
+
+services:
+  api:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.prod
+    environment:
+      - ENVIRONMENT=production
+      - DATABASE_URL=${DATABASE_URL}
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    deploy:
+      replicas: 3
+      resources:
+        limits:
+          cpus: '1'
+          memory: 1G
+
+  nginx:
+    image: nginx:alpine
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx.conf:/etc/nginx/nginx.conf
+    depends_on:
+      - api
+```
+
+### Usando Gunicorn con Uvicorn Workers
+
+```bash
+gunicorn app.main:app \
+  --workers 4 \
+  --worker-class uvicorn.workers.UvicornWorker \
+  --bind 0.0.0.0:8000 \
+  --timeout 120
+```
+
+## Documentación Interactiva
+
+Una vez que el servidor esté corriendo:
+
+- **Swagger UI**: `http://localhost:8000/docs`
+- **ReDoc**: `http://localhost:8000/redoc`
+- **OpenAPI JSON**: `http://localhost:8000/openapi.json`
+
+## Monitoreo
+
+### Endpoints de Health Check
+
+```bash
+# Health check básico
+GET /health
+
+# Métricas Prometheus
+GET /metrics
+
+# Ready check (para K8s)
+GET /ready
+```
+
+## Roadmap
+
+- [ ] **v1.0.0** - Lanzamiento inicial
+  - Autenticación JWT
+  - CRUD de negocios
+  - Sistema de reseñas
+  - Geolocalización básica
+
+- [ ] **v1.1.0** - Reportes y moderación
+  - Sistema de reportes
+  - Panel de moderación
+  - Ban de usuarios
+
+- [ ] **v1.2.0** - Eventos y promociones
+  - Creación de eventos
+  - Registro de negocios
+  - Notificaciones push
+
+- [ ] **v1.3.0** - Analytics
+  - Dashboard de estadísticas
+  - Recomendaciones personalizadas
+  - Tendencias por ubicación
+
+## Contribución
+
+1. Fork el proyecto
+2. Crear rama feature (`git checkout -b feature/AmazingFeature`)
+3. Commit cambios (`git commit -m 'Add some AmazingFeature'`)
+4. Push a la rama (`git push origin feature/AmazingFeature`)
+5. Abrir Pull Request
+
+## Licencia
+
+MIT License - ver [LICENSE](LICENSE) para más detalles
+
+## Contacto
+
+- **Desarrollador**: Tu Nombre
+- **Email**: dev@cimareviews.com
+- **Documentación**: https://docs.cimareviews.com
+
+---
+
+**Versión**: 1.0.0  
+**Estado**: En desarrollo  
+**Última actualización**: 2026-05-07
+```
