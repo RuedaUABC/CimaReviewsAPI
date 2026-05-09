@@ -63,7 +63,7 @@ class BusinessRepository:
     def search(self, query: str) -> List[Dict[str, Any]]:
         with get_db_cursor() as cur:
             cur.execute("""
-                SELECT id, name, slug, owner_id, latitude, longitude, address, avg_rating
+                SELECT id, name, slug, owner_id, latitude, longitude, address, avg_rating, description
                 FROM businesses
                 WHERE is_active = 1 AND (name LIKE ? OR description LIKE ?)
             """, (f"%{query}%", f"%{query}%"))

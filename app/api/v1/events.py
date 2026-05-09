@@ -43,7 +43,10 @@ async def update_event(
     """Actualizar un evento"""
     if "ADMIN" not in current_user["roles"] and "MODERATOR" not in current_user["roles"]:
         raise HTTPException(status_code=403, detail="No tienes permiso para editar eventos")
-    return event_service.update_event(event_id, data)
+    event = event_service.update_event(event_id, data)
+    if not event:
+        raise HTTPException(status_code=404, detail="Evento no encontrado")
+    return event
 
 @router.delete("/{event_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_event(
@@ -53,5 +56,6 @@ async def delete_event(
     """Eliminar un evento"""
     if "ADMIN" not in current_user["roles"] and "MODERATOR" not in current_user["roles"]:
         raise HTTPException(status_code=403, detail="No tienes permiso para eliminar eventos")
-    event_service.delete_event(event_id)
+    if not event_service.delete_event(event_id):
+        raise HTTPException(status_code=404, detail="Evento no encontrado")
     return None

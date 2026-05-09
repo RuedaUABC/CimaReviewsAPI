@@ -59,3 +59,15 @@ def test_get_user(client):
     assert response.status_code == 200
     assert response.json()["id"] == user_id
     assert response.json()["name"] == "Target User"
+
+def test_list_users(client):
+    email = f"test_{uuid.uuid4().hex}@example.com"
+    headers = get_auth_headers(client, email, "password123")
+    
+    response = client.get("/api/v1/users/", headers=headers)
+    assert response.status_code == 200
+    assert isinstance(response.json(), list)
+
+def test_get_user_not_found(client):
+    response = client.get("/api/v1/users/99999999999999999999999999999999")
+    assert response.status_code == 404

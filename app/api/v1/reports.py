@@ -52,4 +52,7 @@ async def update_report(
     """Actualizar estado de un reporte (solo ADMIN o MODERATOR)"""
     if "ADMIN" not in current_user["roles"] and "MODERATOR" not in current_user["roles"]:
         raise HTTPException(status_code=403, detail="No tienes permiso para actualizar reportes")
-    return report_service.update_report(report_id, data)
+    report = report_service.update_report(report_id, data)
+    if not report:
+        raise HTTPException(status_code=404, detail="Reporte no encontrado")
+    return report

@@ -641,6 +641,128 @@ cimareviews-api/
 }
 ```
 
+## Ejemplos de Uso
+
+### Registro e Inicio de Sesión
+
+```bash
+# Registrar usuario
+curl -X POST "http://localhost:8000/api/v1/auth/register" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "Ana García",
+    "email": "ana@example.com",
+    "password": "SecurePass123"
+  }'
+
+# Iniciar sesión
+curl -X POST "http://localhost:8000/api/v1/auth/login" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "email": "ana@example.com",
+    "password": "SecurePass123"
+  }'
+```
+
+### Gestión de Negocios
+
+```bash
+# Obtener token JWT (guardar el token de la respuesta anterior)
+TOKEN="eyJhbGciOiJIUzI1NiIs..."
+
+# Crear negocio
+curl -X POST "http://localhost:8000/api/v1/businesses" \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer $TOKEN" \
+  -d '{
+    "name": "Pizzeria Roma",
+    "description": "Pizza artesanal italiana",
+    "location": {"lat": 19.4326, "lng": -99.1332},
+    "categories": ["PIZZA", "ITALIANA"],
+    "phone": "+525555123456"
+  }'
+
+# Listar negocios cercanos
+curl -X GET "http://localhost:8000/api/v1/businesses/nearby?lat=19.4326&lng=-99.1332&radius=5"
+
+# Buscar negocios
+curl -X GET "http://localhost:8000/api/v1/businesses/search?q=pizza"
+```
+
+### Gestión de Reseñas
+
+```bash
+# Crear reseña
+curl -X POST "http://localhost:8000/api/v1/reviews" \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer $TOKEN" \
+  -d '{
+    "business_id": "biz_123",
+    "rating": 5,
+    "comment": "¡Excelente pizza! Muy recomendado",
+    "images": ["https://example.com/foto1.jpg"]
+  }'
+
+# Obtener reseñas de un negocio
+curl -X GET "http://localhost:8000/api/v1/reviews/business/biz_123"
+
+# Actualizar reseña propia
+curl -X PUT "http://localhost:8000/api/v1/reviews/rev_999" \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer $TOKEN" \
+  -d '{
+    "rating": 4,
+    "comment": "Buena pizza, pero el servicio podría mejorar"
+  }'
+```
+
+### Gestión de Usuarios
+
+```bash
+# Obtener perfil propio
+curl -X GET "http://localhost:8000/api/v1/users/me" \
+  -H "Authorization: Bearer $TOKEN"
+
+# Actualizar perfil
+curl -X PUT "http://localhost:8000/api/v1/users/me" \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer $TOKEN" \
+  -d '{
+    "name": "Ana García López"
+  }'
+
+# Ver perfil de otro usuario
+curl -X GET "http://localhost:8000/api/v1/users/user_456" \
+  -H "Authorization: Bearer $TOKEN"
+```
+
+### Gestión de Reportes (Moderadores)
+
+```bash
+# Crear reporte
+curl -X POST "http://localhost:8000/api/v1/reports" \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer $TOKEN" \
+  -d '{
+    "reason": "Comentario ofensivo",
+    "reported_user_id": "user_789",
+    "review_id": "rev_789"
+  }'
+
+# Listar reportes pendientes (solo moderadores)
+curl -X GET "http://localhost:8000/api/v1/reports" \
+  -H "Authorization: Bearer $TOKEN_MODERATOR"
+
+# Resolver reporte
+curl -X PUT "http://localhost:8000/api/v1/reports/rep_001" \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer $TOKEN_MODERATOR" \
+  -d '{
+    "status": "RESOLVED",
+    "notes": "Usuario advertido"
+  }'
+```
+
 ## Modelo ER BD
 
 ```mermaid
@@ -975,6 +1097,105 @@ async def test_login_success(client: AsyncClient, test_user):
     assert "token" in data
     assert "user" in data
     assert "expires_at" in data
+```
+
+## Desarrollo
+
+### Configuración del Entorno
+
+```bash
+# Instalar dependencias de desarrollo
+pip install -r requirements/dev.txt
+
+# Configurar pre-commit hooks
+pre-commit install
+
+# Ejecutar linter y formateador
+black app/
+isort app/
+flake8 app/
+mypy app/
+```
+
+### Migraciones de Base de Datos
+
+```bash
+# Crear nueva migración
+alembic revision --autogenerate -m "Descripción del cambio"
+
+# Aplicar migraciones
+alembic upgrade head
+
+# Ver estado
+alembic current
+```
+
+### Documentación de API
+
+La documentación automática está disponible en:
+- **Swagger UI**: `http://localhost:8000/docs`
+- **ReDoc**: `http://localhost:8000/redoc`
+- **OpenAPI Schema**: `http://localhost:8000/openapi.json`
+
+### Variables de Entorno
+
+**`.env`**
+```env
+# Base de datos
+DATABASE_URL=sqlite:///cimareviews.db
+
+# JWT
+JWT_SECRET_KEY=your-secret-key-here
+JWT_ACCESS_TOKEN_EXPIRE_MINUTES=30
+JWT_REFRESH_TOKEN_EXPIRE_DAYS=7
+
+# Redis (opcional)
+REDIS_URL=redis://localhost:6379/0
+
+# AWS S3 (opcional)
+AWS_ACCESS_KEY_ID=your-access-key
+AWS_SECRET_ACCESS_KEY=your-secret-key
+AWS_S3_BUCKET_NAME=cimareviews-uploads
+
+# Email (opcional)
+SMTP_SERVER=smtp.gmail.com
+SMTP_PORT=587
+SMTP_USERNAME=your-email@gmail.com
+SMTP_PASSWORD=your-app-password
+
+# Geocoding (opcional)
+GOOGLE_MAPS_API_KEY=your-api-key
+```
+
+## Contribución
+
+1. Fork el proyecto
+2. Crea una rama para tu feature (`git checkout -b feature/AmazingFeature`)
+3. Commit tus cambios (`git commit -m 'Add some AmazingFeature'`)
+4. Push a la rama (`git push origin feature/AmazingFeature`)
+5. Abre un Pull Request
+
+### Guías de Código
+
+- **Python**: PEP 8
+- **Commits**: Conventional Commits
+- **Tests**: >80% cobertura
+- **Documentación**: Docstrings en inglés
+
+## Licencia
+
+Este proyecto está bajo la Licencia MIT. Ver el archivo `LICENSE` para más detalles.
+
+## Soporte
+
+- 📧 **Email**: soporte@cimareviews.com
+- 📖 **Documentación**: [docs.cimareviews.com](https://docs.cimareviews.com)
+- 🐛 **Issues**: [GitHub Issues](https://github.com/cimareviews/api/issues)
+- 💬 **Discord**: [CimaReviews Community](https://discord.gg/cimareviews)
+
+---
+
+**CimaReviews API** - Construyendo la mejor plataforma de reseñas alimenticias 🚀
 ```
 
 ## Despliegue

@@ -41,6 +41,7 @@ class BusinessBase(BaseModel):
     owner_id: str = Field(..., description="ID del propietario del negocio")
     location: Location = Field(..., description="Ubicación geográfica del negocio")
     categories: List[Category] = Field(..., description="Categorías del negocio")
+    description: Optional[str] = Field(None, description="Descripción del negocio")
 
     model_config = ConfigDict(
         json_schema_extra={
@@ -48,7 +49,8 @@ class BusinessBase(BaseModel):
                 "name": "Taquería El Buen Sazón",
                 "owner_id": "user_456",
                 "location": {"lat": 19.4326, "lng": -99.1332},
-                "categories": ["TACOS", "MEXICANA"]
+                "categories": ["TACOS", "MEXICANA"],
+                "description": "La mejor taquería de la ciudad"
             }
         }
     )
@@ -62,6 +64,7 @@ class BusinessUpdate(BaseModel):
     name: Optional[str] = Field(None, description="Nombre del negocio")
     location: Optional[Location] = Field(None, description="Ubicación geográfica")
     categories: Optional[List[Category]] = Field(None, description="Categorías del negocio")
+    description: Optional[str] = Field(None, description="Descripción del negocio")
     products: Optional[List[ProductCreate]] = Field(None, description="Productos del negocio")
 
     model_config = ConfigDict(
@@ -69,7 +72,8 @@ class BusinessUpdate(BaseModel):
             "example": {
                 "name": "Taquería El Buen Sazón Actualizada",
                 "location": {"lat": 19.4326, "lng": -99.1332},
-                "categories": ["TACOS", "MEXICANA"]
+                "categories": ["TACOS", "MEXICANA"],
+                "description": "Descripción actualizada"
             }
         }
     )
@@ -82,6 +86,7 @@ class BusinessListResponse(BaseModel):
     location: Location = Field(..., description="Ubicación geográfica del negocio")
     avg_rating: float = Field(..., description="Calificación promedio del negocio")
     categories: List[Category] = Field(..., description="Categorías del negocio")
+    description: Optional[str] = Field(None, description="Descripción del negocio")
     distance_km: Optional[float] = Field(None, description="Distancia en kilómetros desde la ubicación de búsqueda")
 
     model_config = ConfigDict(
@@ -93,6 +98,7 @@ class BusinessListResponse(BaseModel):
                 "location": {"lat": 19.4326, "lng": -99.1332},
                 "avg_rating": 4.8,
                 "categories": ["TACOS", "MEXICANA"],
+                "description": "La mejor taquería de la ciudad",
                 "distance_km": 1.2
             }
         }

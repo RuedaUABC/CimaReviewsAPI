@@ -59,6 +59,10 @@ class EventRepository:
         return self.get_by_id(evt_id)
 
     def update(self, event_id: str, data: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+        # Check if exists
+        if not self.get_by_id(event_id):
+            return None
+        
         fields = []
         params = []
         if "title" in data:
@@ -92,6 +96,10 @@ class EventRepository:
 
     def delete(self, event_id: str) -> bool:
         with get_db_cursor() as cur:
+            # Check if exists
+            cur.execute("SELECT id FROM events WHERE id = ? AND is_active = 1", (event_id,))
+            if not cur.fetchone():
+                return False
             cur.execute("UPDATE events SET is_active = 0 WHERE id = ?", (event_id,))
             return True
 
