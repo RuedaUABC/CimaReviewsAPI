@@ -1,9 +1,60 @@
+import pytest
+from tests.registered_users import DEMO_USER
+
+def get_auth_headers(client):
+    response = client.post("/api/v1/auth/login", json={
+        "email": DEMO_USER["email"],
+        "password": DEMO_USER["password"]
+    })
+    token = response.json()["token"]
+    return {"Authorization": f"Bearer {token}"}
+
+def clean_reviews(business_id, user_id):
+    from database.db_sqlite import get_db_cursor
+    with get_db_cursor() as cur:
+        cur.execute("DELETE FROM reviews WHERE business_id = ? AND user_id = ?", (business_id, user_id))
+
 def test_create_review(client):
-    response = client.post("/api/v1/reviews/")
+    headers = get_auth_headers(client)
+    # Business ID from seed
+    biz_id = "33333333333333333333333333333333"
+    clean_reviews(biz_id, DEMO_USER["id"])
+    payload = {
+        "business_id": biz_id,
+        "rating": 5.0,
+        "comment": "Increíble comida, volveré pronto",
+        "images": ["http://example.com/img.jpg"]
+    }
+    response = client.post("/api/v1/reviews/", json=payload, headers=headers)
+    assert response.status_code == 201
+    assert response.json()["comment"] == "Increíble comida, volveré pronto"
+    assert response.json()["business_id"] == biz_id
+    assert response.json()["user_id"] == DEMO_USER["id"]
+
+def test_get_business_reviews(client):
+    biz_id = "33333333333333333333333333333333"
+    response = client.get(f"/api/v1/reviews/business/{biz_id}")
     assert response.status_code == 200
-    assert "por implementar" in response.json()["message"]
+    assert isinstance(response.json(), list)
 
 def test_delete_review(client):
-    response = client.delete("/api/v1/reviews/123")
-    assert response.status_code == 200
-    assert "123" in response.json()["message"]
+    headers = get_auth_headers(client)
+    # First create one
+    biz_id = "33333333333333333333333333333333"
+    clean_reviews(biz_id, DEMO_USER["id"])
+    payload = {
+        "business_id": biz_id,
+        "rating": 1.0,
+        "comment": "Para borrar",
+        "images": []
+    }
+    res = client.post("/api/v1/reviews/", json=payload, headers=headers)
+    review_id = res.json()["id"]
+    
+    # Then delete it
+    response = client.delete(f"/api/v1/reviews/{review_id}", headers=headers)
+    assert response.status_code == 204
+    
+    # Verify it's gone (not returned by get_review)
+    response = client.get(f"/api/v1/reviews/{review_id}")
+    assert response.status_code == 404

@@ -89,7 +89,7 @@ def find_nearby_businesses(lat: float, lng: float, radius_km: float = 5) -> List
     with get_db_cursor() as cur:
         cur.execute("""
             SELECT 
-                id, name, slug, avg_rating, review_count,
+                id, name, slug, owner_id, avg_rating, review_count,
                 latitude, longitude, address, phone, description
             FROM businesses_active
             WHERE is_active = 1
@@ -140,10 +140,10 @@ def get_business_detail(business_id: str) -> Optional[Dict]:
         
         # Reseñas recientes
         cur.execute("""
-            SELECT r.*, u.name as user_name, u.avatar_url
-            FROM reviews_with_users r
-            WHERE r.business_id = ? AND r.is_deleted = 0
-            ORDER BY r.created_at DESC
+            SELECT *
+            FROM reviews_with_users
+            WHERE business_id = ? AND is_deleted = 0
+            ORDER BY created_at DESC
             LIMIT 10
         """, (business_id,))
         result['reviews'] = [dict(row) for row in cur.fetchall()]

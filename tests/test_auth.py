@@ -54,7 +54,7 @@ def test_login_invalid_credentials(client, test_user_data):
     }
     response = client.post("/api/v1/auth/login", json=login_data)
     assert response.status_code == 401
-    assert response.json()["detail"] == "Credenciales inválidas"
+    assert response.json()["detail"] == "Credenciales incorrectas"
 
 def test_refresh_success(client, test_user_data):
     # First login to get a valid user_id
