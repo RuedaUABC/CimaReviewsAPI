@@ -1,6 +1,3 @@
-¡Excelente decisión! FastAPI es perfecto para tu caso. Aquí tienes un README completo y profesional para tu API de CimaReviews:
-
-```markdown
 # CimaReviews API
 
 API RESTful para la aplicación de reseñas de negocios alimenticios CimaReviews. Construida con **FastAPI** y **Python**, proporciona endpoints para gestión de usuarios, negocios, reseñas, reportes y eventos.
@@ -11,17 +8,17 @@ API RESTful para la aplicación de reseñas de negocios alimenticios CimaReviews
 - ✅ **Documentación automática** - Swagger UI y ReDoc
 - ✅ **Validación de datos** - Con Pydantic
 - ✅ **Async/Await** - Alto rendimiento
-- ✅ **Base de datos** - PostgreSQL con SQLAlchemy (async)
+- ✅ **Base de datos** - SQLite
 - ✅ **Caché** - Redis para datos frecuentes
 - ✅ **Rate limiting** - Protección contra abusos
 - ✅ **Manejo de archivos** - Subida de imágenes a S3/CDN
-- ✅ **Geolocalización** - Búsqueda por proximidad con PostGIS
+- ✅ **Geolocalización** - Búsqueda por proximidad
 - ✅ **Tests** - Cobertura > 80%
 
 ## Requisitos Previos
 
 - **Python**: >=3.10
-- **PostgreSQL**: >=14 (con extensión PostGIS)
+- **SQLite**: >= 3.53.1
 - **Redis**: >=6.0 (opcional para caché)
 - **Docker** y **Docker Compose** (para desarrollo)
 
@@ -183,114 +180,180 @@ cimareviews-api/
 └── pyproject.toml             # Configuración del proyecto
 ```
 
-## Arquitectura
+## Modelos JSON (Compatibles con UML de Flutter)
 
-### Diagrama de Capas
+### Convenciones Generales
 
-```mermaid
-graph TB
-    subgraph "Clientes"
-        A[App Flutter]
-        B[Web Browser]
-    end
-    
-    subgraph "API Layer"
-        C[FastAPI Routes]
-        D[Middleware<br/>Auth, Rate Limit, CORS]
-    end
-    
-    subgraph "Service Layer"
-        E[Business Services]
-        F[Domain Logic]
-    end
-    
-    subgraph "Repository Layer"
-        G[SQLAlchemy Repositories]
-    end
-    
-    subgraph "Data Layer"
-        H[(PostgreSQL<br/>+ PostGIS)]
-        I[(Redis Cache)]
-        J[Object Storage<br/>S3/MinIO]
-    end
-    
-    A --> C
-    B --> C
-    C --> D
-    D --> E
-    E --> F
-    F --> G
-    G --> H
-    G --> I
-    E --> J
+- **Fechas**: Siempre ISO 8601 en UTC (`2025-01-15T10:30:00Z`)
+- **Enumeraciones**: Strings en mayúsculas (`"ADMIN"`, `"PIZZA"`, `"PENDING"`)
+- **Campos opcionales**: Se envían como `null` o se omiten
+- **Arrays vacíos**: Preferir `[]` a `null`
+- **IDs**: Formato UUID v4 o cadenas alfanuméricas
+- **Nombres de campos**: `snake_case` en JSON (Flutter mapeará a `camelCase` con `@JsonKey`)
+- **Relaciones**:
+  - En peticiones POST/PUT se envían IDs (`"owner_id": "user_456"`)
+  - En respuestas **detalladas** se pueden incluir objetos anidados
+  - En respuestas **listadas** se devuelven solo IDs o se omiten objetos grandes
+
+### User
+
+```json
+{
+  "id": "550e8400-e29b-41d4-a716-446655440000",
+  "name": "Ana García",
+  "email": "ana@example.com",
+  "roles": ["CUSTOMER", "SELLER"],
+  "created_at": "2025-01-15T10:30:00Z"
+}
 ```
 
-### Modelo de Datos
+### Business (Detalle - con objetos anidados)
 
-```mermaid
-erDiagram
-    User ||--o{ Business : owns
-    User ||--o{ Review : writes
-    User ||--o{ Report : creates
-    User {
-        uuid id PK
-        string email UK
-        string name
-        string hashed_password
-        string role
-        timestamp created_at
+```json
+{
+  "id": "biz_123",
+  "name": "Taquería El Buen Sazón",
+  "owner_id": "user_456",
+  "location": {
+    "lat": 19.4326,
+    "lng": -99.1332
+  },
+  "avg_rating": 4.8,
+  "categories": ["TACOS", "MEXICANA"],
+  "products": [
+    {
+      "name": "Taco al pastor",
+      "price": 2.5,
+      "description": null
+    },
+    {
+      "name": "Taco de suadero",
+      "price": 2.5,
+      "description": "Con queso y cebolla"
     }
-    
-    Business ||--o{ Review : has
-    Business ||--o{ Product : has
-    Business {
-        uuid id PK
-        string name
-        uuid owner_id FK
-        geometry location
-        float avg_rating
-        string[] categories
-        timestamp created_at
+  ],
+  "reviews": [
+    {
+      "id": "rev_789",
+      "business_id": "biz_123",
+      "user_id": "user_101",
+      "rating": 5,
+      "comment": "Excelente sabor",
+      "images": ["https://cdn.cimareviews.com/img1.jpg"],
+      "created_at": "2025-01-20T18:45:00Z"
     }
-    
-    Review ||--o{ Report : can_be_reported
-    Review {
-        uuid id PK
-        uuid business_id FK
-        uuid user_id FK
-        int rating
-        text comment
-        string[] images
-        timestamp created_at
-    }
-    
-    Report {
-        uuid id PK
-        string reason
-        uuid reporter_id FK
-        uuid reported_user_id FK
-        uuid business_id FK
-        uuid review_id FK
-        string status
-        timestamp created_at
-    }
-    
-    Event ||--o{ EventBusiness : has
-    Event {
-        uuid id PK
-        string title
-        text description
-        timestamp date
-        string image_url
-    }
-    
-    EventBusiness {
-        uuid event_id FK
-        uuid business_id FK
-    }
+  ]
+}
 ```
 
-## Endpoints Principales
+### Business (Listado - solo IDs)
+
+```json
+{
+  "id": "biz_123",
+  "name": "Taquería El Buen Sazón",
+  "owner_id": "user_456",
+  "location": {
+    "lat": 19.4326,
+    "lng": -99.1332
+  },
+  "avg_rating": 4.8,
+  "categories": ["TACOS", "MEXICANA"],
+  "distance_km": 1.2
+}
+```
+
+### Review
+
+```json
+{
+  "id": "rev_789",
+  "business_id": "biz_123",
+  "user_id": "user_101",
+  "rating": 5,
+  "comment": "Excelente sabor",
+  "images": ["https://cdn.cimareviews.com/img1.jpg"],
+  "created_at": "2025-01-20T18:45:00Z"
+}
+```
+
+### Report
+
+```json
+{
+  "id": "rep_001",
+  "reason": "Lenguaje ofensivo",
+  "reporter_id": "user_456",
+  "reported_user_id": "user_789",
+  "business_id": null,
+  "review_id": "rev_789",
+  "status": "PENDING",
+  "created_at": "2025-01-21T09:00:00Z"
+}
+```
+
+### Event
+
+```json
+{
+  "id": "evt_001",
+  "title": "Noche de Tacos",
+  "description": "Descuentos en todos los tacos",
+  "date": "2025-02-14T20:00:00Z",
+  "business_ids": ["biz_123", "biz_456"],
+  "image_url": "https://cdn.cimareviews.com/event.jpg"
+}
+```
+
+### Session (Respuesta de login)
+
+```json
+{
+  "token": "eyJhbGciOiJIUzI1NiIs...",
+  "user": {
+    "id": "550e8400-e29b-41d4-a716-446655440000",
+    "name": "Ana García",
+    "email": "ana@example.com",
+    "roles": ["CUSTOMER"],
+    "created_at": "2025-01-15T10:30:00Z"
+  },
+  "expires_at": "2025-01-15T11:00:00Z"
+}
+```
+
+### Product
+
+```json
+{
+  "name": "Taco al pastor",
+  "price": 2.5,
+  "description": "Con piña y cilantro"
+}
+```
+
+## Enumeraciones
+
+### Role
+```json
+["ADMIN", "MODERATOR", "SELLER", "CUSTOMER"]
+```
+
+### Category
+```json
+["VEGANO", "CAFETERIA", "ASIATICA", "RAMEN", "MEXICANA", "DESAYUNOS", "PANADERIA", "SUSHI", "PIZZA", "HAMBURGUESAS", "TACOS", "ITALIANA", "ENSALADAS", "POSTRES"]
+```
+
+### Permission
+```json
+["DELETE_ANY_REVIEW", "CREATE_BUSINESS", "EDIT_ANY_BUSINESS", "DELETE_ANY_BUSINESS", "BAN_USER", "VIEW_ANALYTICS"]
+```
+
+### ReportStatus
+```json
+["PENDING", "REVIEWED", "RESOLVED", "REJECTED"]
+```
+
+## Endpoints y Ejemplos
 
 ### Autenticación (`/api/v1/auth`)
 
@@ -303,6 +366,53 @@ erDiagram
 | POST | `/auth/change-password` | Cambiar contraseña | ✅ |
 | POST | `/auth/forgot-password` | Recuperar contraseña | ❌ |
 
+#### POST /api/v1/auth/register
+
+**Request**:
+```json
+{
+  "name": "Ana García",
+  "email": "ana@example.com",
+  "password": "SecurePass123"
+}
+```
+
+**Response** (201 Created):
+```json
+{
+  "id": "550e8400-e29b-41d4-a716-446655440000",
+  "name": "Ana García",
+  "email": "ana@example.com",
+  "roles": ["CUSTOMER"],
+  "created_at": "2025-01-15T10:30:00Z"
+}
+```
+
+#### POST /api/v1/auth/login
+
+**Request**:
+```json
+{
+  "email": "ana@example.com",
+  "password": "SecurePass123"
+}
+```
+
+**Response** (200 OK):
+```json
+{
+  "token": "eyJhbGciOiJIUzI1NiIs...",
+  "user": {
+    "id": "550e8400-e29b-41d4-a716-446655440000",
+    "name": "Ana García",
+    "email": "ana@example.com",
+    "roles": ["CUSTOMER"],
+    "created_at": "2025-01-15T10:30:00Z"
+  },
+  "expires_at": "2025-01-15T11:00:00Z"
+}
+```
+
 ### Usuarios (`/api/v1/users`)
 
 | Método | Endpoint | Descripción | Autenticación |
@@ -312,6 +422,19 @@ erDiagram
 | GET | `/users/{user_id}` | Obtener perfil de otro usuario | ✅ |
 | GET | `/users/{user_id}/reviews` | Reseñas de un usuario | ✅ |
 | GET | `/users` | Listar usuarios (admin) | 🔒 Admin |
+
+#### GET /api/v1/users/me
+
+**Response** (200 OK):
+```json
+{
+  "id": "550e8400-e29b-41d4-a716-446655440000",
+  "name": "Ana García",
+  "email": "ana@example.com",
+  "roles": ["CUSTOMER"],
+  "created_at": "2025-01-15T10:30:00Z"
+}
+```
 
 ### Negocios (`/api/v1/businesses`)
 
@@ -326,6 +449,100 @@ erDiagram
 | DELETE | `/businesses/{business_id}` | Eliminar negocio | ✅ (owner/admin) |
 | GET | `/businesses/{business_id}/reviews` | Reseñas del negocio | ❌ |
 
+#### POST /api/v1/businesses
+
+**Request**:
+```json
+{
+  "name": "Pizzeria Roma",
+  "description": "Pizza artesanal italiana",
+  "location": {
+    "lat": 19.4326,
+    "lng": -99.1332
+  },
+  "categories": ["PIZZA", "ITALIANA"],
+  "phone": "+525555123456"
+}
+```
+
+**Response** (201 Created):
+```json
+{
+  "id": "biz_789",
+  "name": "Pizzeria Roma",
+  "owner_id": "user_456",
+  "location": {
+    "lat": 19.4326,
+    "lng": -99.1332
+  },
+  "avg_rating": 0,
+  "categories": ["PIZZA", "ITALIANA"],
+  "products": [],
+  "reviews": [],
+  "created_at": "2025-01-22T12:00:00Z"
+}
+```
+
+#### GET /api/v1/businesses/nearby?lat=19.4326&lng=-99.1332&radius=5
+
+**Response** (200 OK - Listado con datos básicos):
+```json
+{
+  "data": [
+    {
+      "id": "biz_123",
+      "name": "Taquería El Buen Sazón",
+      "owner_id": "user_456",
+      "location": {
+        "lat": 19.4326,
+        "lng": -99.1332
+      },
+      "avg_rating": 4.8,
+      "categories": ["TACOS", "MEXICANA"],
+      "distance_km": 1.2
+    }
+  ],
+  "total": 1,
+  "page": 1,
+  "limit": 20
+}
+```
+
+#### GET /api/v1/businesses/{business_id}
+
+**Response** (200 OK - Detalle con objetos anidados):
+```json
+{
+  "id": "biz_123",
+  "name": "Taquería El Buen Sazón",
+  "owner_id": "user_456",
+  "location": {
+    "lat": 19.4326,
+    "lng": -99.1332
+  },
+  "avg_rating": 4.8,
+  "categories": ["TACOS", "MEXICANA"],
+  "products": [
+    {
+      "name": "Taco al pastor",
+      "price": 2.5,
+      "description": null
+    }
+  ],
+  "reviews": [
+    {
+      "id": "rev_789",
+      "business_id": "biz_123",
+      "user_id": "user_101",
+      "rating": 5,
+      "comment": "Excelente sabor",
+      "images": ["https://cdn.cimareviews.com/img1.jpg"],
+      "created_at": "2025-01-20T18:45:00Z"
+    }
+  ]
+}
+```
+
 ### Reseñas (`/api/v1/reviews`)
 
 | Método | Endpoint | Descripción | Autenticación |
@@ -335,13 +552,64 @@ erDiagram
 | DELETE | `/reviews/{review_id}` | Eliminar reseña | ✅ (author/admin) |
 | POST | `/reviews/{review_id}/report` | Reportar reseña | ✅ |
 
+#### POST /api/v1/reviews
+
+**Request**:
+```json
+{
+  "business_id": "biz_123",
+  "rating": 5,
+  "comment": "¡Delicioso! Excelente servicio",
+  "images": ["https://imgur.com/foto1.jpg", "https://imgur.com/foto2.jpg"]
+}
+```
+
+**Response** (201 Created):
+```json
+{
+  "id": "rev_999",
+  "business_id": "biz_123",
+  "user_id": "user_456",
+  "rating": 5,
+  "comment": "¡Delicioso! Excelente servicio",
+  "images": ["https://imgur.com/foto1.jpg", "https://imgur.com/foto2.jpg"],
+  "created_at": "2025-01-22T13:30:00Z"
+}
+```
+
 ### Reportes (`/api/v1/reports`)
 
 | Método | Endpoint | Descripción | Autenticación |
 |--------|----------|-------------|---------------|
+| POST | `/reports` | Crear reporte | ✅ |
 | GET | `/reports` | Listar reportes | 🔒 Moderator+ |
 | PUT | `/reports/{report_id}` | Actualizar estado | 🔒 Moderator+ |
 | GET | `/reports/pending` | Reportes pendientes | 🔒 Moderator+ |
+
+#### POST /api/v1/reports
+
+**Request**:
+```json
+{
+  "reason": "Comentario ofensivo",
+  "reported_user_id": "user_789",
+  "review_id": "rev_789"
+}
+```
+
+**Response** (201 Created):
+```json
+{
+  "id": "rep_001",
+  "reason": "Comentario ofensivo",
+  "reporter_id": "user_456",
+  "reported_user_id": "user_789",
+  "business_id": null,
+  "review_id": "rev_789",
+  "status": "PENDING",
+  "created_at": "2025-01-21T09:00:00Z"
+}
+```
 
 ### Eventos (`/api/v1/events`)
 
@@ -352,61 +620,202 @@ erDiagram
 | GET | `/events/{event_id}` | Detalle del evento | ❌ |
 | POST | `/events/{event_id}/register` | Registrar negocio | ✅ (owner) |
 
-## Variables de Entorno
+#### GET /api/v1/events/upcoming
 
-```env
-# APP
-APP_NAME="CimaReviews API"
-APP_VERSION="1.0.0"
-ENVIRONMENT="development"  # development, staging, production
-DEBUG=True
-SECRET_KEY="your-secret-key-here"
+**Response** (200 OK):
+```json
+{
+  "data": [
+    {
+      "id": "evt_001",
+      "title": "Noche de Tacos",
+      "description": "Descuentos en todos los tacos",
+      "date": "2025-02-14T20:00:00Z",
+      "business_ids": ["biz_123", "biz_456"],
+      "image_url": "https://cdn.cimareviews.com/event.jpg"
+    }
+  ],
+  "total": 1,
+  "page": 1,
+  "limit": 20
+}
+```
 
-# DATABASE
-DATABASE_URL="postgresql+asyncpg://user:pass@localhost:5432/cimareviews_db"
-DATABASE_POOL_SIZE=20
-DATABASE_MAX_OVERFLOW=40
+## Modelo ER BD
 
-# REDIS
-REDIS_URL="redis://localhost:6379/0"
-REDIS_CACHE_TTL=3600
-
-# JWT
-JWT_SECRET_KEY="your-jwt-secret"
-JWT_ALGORITHM="HS256"
-JWT_ACCESS_TOKEN_EXPIRE_MINUTES=30
-JWT_REFRESH_TOKEN_EXPIRE_DAYS=7
-
-# FILE UPLOAD
-UPLOAD_BACKEND="s3"  # local, s3
-UPLOAD_MAX_SIZE=5242880  # 5MB
-ALLOWED_EXTENSIONS=".jpg,.jpeg,.png,.webp"
-S3_BUCKET_NAME="cimareviews-images"
-S3_REGION="us-east-1"
-S3_ENDPOINT_URL=""  # Para MinIO local
-CLOUDFRONT_URL=""
-
-# EMAIL
-SMTP_HOST="smtp.gmail.com"
-SMTP_PORT=587
-SMTP_USER="noreply@cimareviews.com"
-SMTP_PASSWORD="your-smtp-password"
-EMAIL_FROM="CimaReviews <noreply@cimareviews.com>"
-
-# RATE LIMITING
-RATE_LIMIT_PER_MINUTE=60
-RATE_LIMIT_PER_HOUR=1000
-
-# GEOLOCATION
-GEOCODING_API_KEY="your-geocoding-key"
-DEFAULT_SEARCH_RADIUS_KM=10
-
-# CORS
-CORS_ORIGINS='["http://localhost:3000","https://cimareviews.com"]'
-
-# LOGGING
-LOG_LEVEL="INFO"
-LOG_FORMAT="json"
+```mermaid
+erDiagram
+    User ||--o{ Business : owns
+    User ||--o{ Review : writes
+    User ||--o{ Report : creates
+    User ||--o{ UserRole : has
+    
+    Business ||--o{ Review : receives
+    Business ||--o{ BusinessCategory : has
+    Business ||--o{ Product : offers
+    Business ||--o{ EventBusiness : participates
+    
+    Review ||--o{ Report : can_be_reported
+    Review ||--o{ ReviewImage : has
+    
+    Event ||--o{ EventBusiness : includes
+    
+    User {
+        uuid id PK
+        string email UK
+        string name
+        string hashed_password
+        timestamp created_at
+        timestamp updated_at
+        timestamp last_login
+        boolean is_active
+        boolean is_banned
+        text ban_reason
+    }
+    
+    Role {
+        string name PK
+        text description
+    }
+    
+    UserRole {
+        uuid user_id FK
+        string role_name FK
+    }
+    
+    Business {
+        uuid id PK
+        string name
+        string slug UK
+        uuid owner_id FK
+        geometry location
+        string address
+        string phone
+        string email
+        text description
+        float avg_rating
+        int review_count
+        timestamp created_at
+        timestamp updated_at
+        boolean is_active
+        boolean is_verified
+        text social_links
+    }
+    
+    Category {
+        string name PK
+        string icon
+        string color
+        int display_order
+    }
+    
+    BusinessCategory {
+        uuid business_id FK
+        string category_name FK
+    }
+    
+    Product {
+        uuid id PK
+        uuid business_id FK
+        string name
+        text description
+        decimal price
+        string image_url
+        boolean is_available
+        int display_order
+    }
+    
+    Review {
+        uuid id PK
+        uuid business_id FK
+        uuid user_id FK
+        int rating
+        text comment
+        timestamp created_at
+        timestamp updated_at
+        boolean is_edited
+        boolean is_deleted
+    }
+    
+    ReviewImage {
+        uuid id PK
+        uuid review_id FK
+        string image_url
+        int display_order
+        timestamp created_at
+    }
+    
+    Report {
+        uuid id PK
+        string reason
+        uuid reporter_id FK
+        uuid reported_user_id FK
+        uuid business_id FK
+        uuid review_id FK
+        string status
+        text resolution
+        uuid resolved_by FK
+        timestamp created_at
+        timestamp resolved_at
+    }
+    
+    Event {
+        uuid id PK
+        string title
+        string slug UK
+        text description
+        timestamp start_date
+        timestamp end_date
+        uuid created_by FK
+        string image_url
+        string banner_url
+        string location_name
+        geometry location
+        boolean is_active
+        timestamp created_at
+    }
+    
+    EventBusiness {
+        uuid event_id FK
+        uuid business_id FK
+        timestamp registered_at
+        boolean is_confirmed
+    }
+    
+    Session {
+        uuid id PK
+        uuid user_id FK
+        string token UK
+        string refresh_token
+        timestamp expires_at
+        timestamp created_at
+        string ip_address
+        text user_agent
+        boolean is_revoked
+    }
+    
+    Notification {
+        uuid id PK
+        uuid user_id FK
+        string title
+        text message
+        string type
+        jsonb data
+        boolean is_read
+        timestamp created_at
+    }
+    
+    AuditLog {
+        uuid id PK
+        uuid user_id FK
+        string action
+        string entity_type
+        uuid entity_id
+        jsonb old_values
+        jsonb new_values
+        string ip_address
+        timestamp created_at
+    }
 ```
 
 ## Configuración con Docker
@@ -464,113 +873,6 @@ volumes:
   postgres_data:
   redis_data:
   minio_data:
-```
-
-## Ejemplos de Uso
-
-### Registrar Usuario
-
-```bash
-curl -X POST "http://localhost:8000/api/v1/auth/register" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "email": "usuario@example.com",
-    "password": "SecurePass123",
-    "name": "Usuario Ejemplo"
-  }'
-```
-
-**Respuesta:**
-```json
-{
-  "id": "123e4567-e89b-12d3-a456-426614174000",
-  "email": "usuario@example.com",
-  "name": "Usuario Ejemplo",
-  "role": "customer",
-  "created_at": "2024-01-15T10:30:00Z"
-}
-```
-
-### Iniciar Sesión
-
-```bash
-curl -X POST "http://localhost:8000/api/v1/auth/login" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "email": "usuario@example.com",
-    "password": "SecurePass123"
-  }'
-```
-
-**Respuesta:**
-```json
-{
-  "access_token": "eyJhbGciOiJIUzI1NiIs...",
-  "refresh_token": "eyJhbGciOiJIUzI1NiIs...",
-  "token_type": "bearer",
-  "expires_in": 1800,
-  "user": {
-    "id": "123e4567-e89b-12d3-a456-426614174000",
-    "email": "usuario@example.com",
-    "name": "Usuario Ejemplo"
-  }
-}
-```
-
-### Crear Negocio
-
-```bash
-curl -X POST "http://localhost:8000/api/v1/businesses" \
-  -H "Authorization: Bearer YOUR_ACCESS_TOKEN" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "name": "La Buena Pizza",
-    "description": "La mejor pizza artesanal de la ciudad",
-    "location": {
-      "latitude": 20.659698,
-      "longitude": -103.349609
-    },
-    "address": "Av. Chapultepec 123, Guadalajara",
-    "categories": ["PIZZA", "ITALIANA"],
-    "phone": "+523312345678"
-  }'
-```
-
-### Buscar Negocios Cercanos
-
-```bash
-curl -X GET "http://localhost:8000/api/v1/businesses/nearby?lat=20.659698&lng=-103.349609&radius=5"
-```
-
-**Respuesta:**
-```json
-{
-  "data": [
-    {
-      "id": "456e7890-f12a-34b5-c678-901234567890",
-      "name": "La Buena Pizza",
-      "distance_km": 1.2,
-      "avg_rating": 4.8,
-      "categories": ["PIZZA", "ITALIANA"]
-    }
-  ],
-  "total": 1,
-  "page": 1,
-  "size": 20
-}
-```
-
-### Crear Reseña
-
-```bash
-curl -X POST "http://localhost:8000/api/v1/reviews" \
-  -H "Authorization: Bearer YOUR_ACCESS_TOKEN" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "business_id": "456e7890-f12a-34b5-c678-901234567890",
-    "rating": 5,
-    "comment": "Excelente pizza, el servicio fue increíble"
-  }'
 ```
 
 ## Dependencias Principales
@@ -649,15 +951,17 @@ from httpx import AsyncClient
 @pytest.mark.asyncio
 async def test_register_user(client: AsyncClient):
     response = await client.post("/api/v1/auth/register", json={
+        "name": "Test User",
         "email": "test@example.com",
-        "password": "SecurePass123",
-        "name": "Test User"
+        "password": "SecurePass123"
     })
     
     assert response.status_code == 201
     data = response.json()
     assert data["email"] == "test@example.com"
+    assert data["name"] == "Test User"
     assert "id" in data
+    assert "created_at" in data
 
 @pytest.mark.asyncio
 async def test_login_success(client: AsyncClient, test_user):
@@ -667,7 +971,10 @@ async def test_login_success(client: AsyncClient, test_user):
     })
     
     assert response.status_code == 200
-    assert "access_token" in response.json()
+    data = response.json()
+    assert "token" in data
+    assert "user" in data
+    assert "expires_at" in data
 ```
 
 ## Despliegue
@@ -734,58 +1041,19 @@ Una vez que el servidor esté corriendo:
 ```bash
 # Health check básico
 GET /health
-
-# Métricas Prometheus
-GET /metrics
+# Response: {"status": "healthy", "version": "1.0.0"}
 
 # Ready check (para K8s)
 GET /ready
+# Response: {"status": "ready"}
+
+# Métricas Prometheus
+GET /metrics
 ```
 
-## Roadmap
-
-- [ ] **v1.0.0** - Lanzamiento inicial
-  - Autenticación JWT
-  - CRUD de negocios
-  - Sistema de reseñas
-  - Geolocalización básica
-
-- [ ] **v1.1.0** - Reportes y moderación
-  - Sistema de reportes
-  - Panel de moderación
-  - Ban de usuarios
-
-- [ ] **v1.2.0** - Eventos y promociones
-  - Creación de eventos
-  - Registro de negocios
-  - Notificaciones push
-
-- [ ] **v1.3.0** - Analytics
-  - Dashboard de estadísticas
-  - Recomendaciones personalizadas
-  - Tendencias por ubicación
-
-## Contribución
-
-1. Fork el proyecto
-2. Crear rama feature (`git checkout -b feature/AmazingFeature`)
-3. Commit cambios (`git commit -m 'Add some AmazingFeature'`)
-4. Push a la rama (`git push origin feature/AmazingFeature`)
-5. Abrir Pull Request
-
-## Licencia
-
-MIT License - ver [LICENSE](LICENSE) para más detalles
-
-## Contacto
-
-- **Desarrollador**: Tu Nombre
-- **Email**: dev@cimareviews.com
-- **Documentación**: https://docs.cimareviews.com
 
 ---
 
 **Versión**: 1.0.0  
 **Estado**: En desarrollo  
 **Última actualización**: 2026-05-07
-```
