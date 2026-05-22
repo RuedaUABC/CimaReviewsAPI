@@ -7,9 +7,13 @@ from app.api.v1 import auth, users, businesses, reviews, reports, events
 from app.core.config import settings
 
 # Configurar logging
+log_format = settings.LOG_FORMAT
+if log_format.lower() == "json":
+    log_format = "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
+
 logging.basicConfig(
     level=settings.LOG_LEVEL,
-    format=settings.LOG_FORMAT
+    format=log_format
 )
 logger = logging.getLogger(__name__)
 

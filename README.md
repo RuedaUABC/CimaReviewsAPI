@@ -1019,7 +1019,7 @@ pydantic-settings==2.1.0
 
 # Authentication
 python-jose[cryptography]==3.3.0
-passlib[bcrypt]==1.7.4
+bcrypt==5.0.0
 python-multipart==0.0.6
 
 # Caching & Queue

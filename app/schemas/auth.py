@@ -1,12 +1,18 @@
 from datetime import datetime
 from typing import Optional
-from pydantic import BaseModel, EmailStr, Field, ConfigDict
+from pydantic import BaseModel, EmailStr, Field, ConfigDict, field_validator
+from app.core.security import validate_bcrypt_password_length
 from .user import UserResponse
 
 
 class LoginRequest(BaseModel):
     email: EmailStr = Field(..., description="Correo electrónico del usuario")
     password: str = Field(..., description="Contraseña del usuario")
+
+    @field_validator("password")
+    @classmethod
+    def validate_password_length(cls, value: str) -> str:
+        return validate_bcrypt_password_length(value)
 
     model_config = ConfigDict(
         json_schema_extra={
@@ -22,6 +28,11 @@ class RegisterRequest(BaseModel):
     name: str = Field(..., description="Nombre completo del usuario")
     email: EmailStr = Field(..., description="Correo electrónico del usuario")
     password: str = Field(..., description="Contraseña segura")
+
+    @field_validator("password")
+    @classmethod
+    def validate_password_length(cls, value: str) -> str:
+        return validate_bcrypt_password_length(value)
 
     model_config = ConfigDict(
         json_schema_extra={

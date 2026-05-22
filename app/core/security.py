@@ -1,13 +1,21 @@
 from datetime import datetime, timedelta
 from typing import Any, Union
-from passlib.context import CryptContext
+import bcrypt
 from jose import jwt
 from app.core.config import settings
 
-pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
+BCRYPT_MAX_PASSWORD_BYTES = 72
 
 
 import uuid
+
+
+def validate_bcrypt_password_length(password: str) -> str:
+    if len(password.encode("utf-8")) > BCRYPT_MAX_PASSWORD_BYTES:
+        raise ValueError(
+            f"La contraseña no puede exceder {BCRYPT_MAX_PASSWORD_BYTES} bytes en UTF-8"
+        )
+    return password
 
 def create_access_token(
     subject: Union[str, Any], expires_delta: timedelta = None
@@ -31,8 +39,18 @@ def create_refresh_token(subject: Union[str, Any]) -> str:
 
 
 def verify_password(plain_password: str, hashed_password: str) -> bool:
-    return pwd_context.verify(plain_password, hashed_password)
+    try:
+        validate_bcrypt_password_length(plain_password)
+        return bcrypt.checkpw(
+            plain_password.encode("utf-8"),
+            hashed_password.encode("utf-8"),
+        )
+    except (ValueError, TypeError):
+        return False
 
 
 def get_password_hash(password: str) -> str:
-    return pwd_context.hash(password)
+    validate_bcrypt_password_length(password)
+    password_bytes = password.encode("utf-8")
+    hashed_password = bcrypt.hashpw(password_bytes, bcrypt.gensalt())
+    return hashed_password.decode("utf-8")

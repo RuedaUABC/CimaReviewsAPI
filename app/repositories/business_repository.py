@@ -3,6 +3,13 @@ from database.db_sqlite import get_db_cursor, distance_haversine
 import uuid
 
 class BusinessRepository:
+    def _add_location_and_categories(self, cur, businesses: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+        for biz in businesses:
+            biz["location"] = {"lat": biz.get("latitude", 0), "lng": biz.get("longitude", 0)}
+            cur.execute("SELECT category_name FROM business_categories WHERE business_id = ?", (biz["id"],))
+            biz["categories"] = [row[0] for row in cur.fetchall()]
+        return businesses
+
     def get_all(self, skip: int = 0, limit: int = 20) -> List[Dict[str, Any]]:
         with get_db_cursor() as cur:
             cur.execute("""
@@ -12,13 +19,19 @@ class BusinessRepository:
                 LIMIT ? OFFSET ?
             """, (limit, skip))
             businesses = [dict(row) for row in cur.fetchall()]
-            
-            for biz in businesses:
-                biz["location"] = {"lat": biz.get("latitude", 0), "lng": biz.get("longitude", 0)}
-                cur.execute("SELECT category_name FROM business_categories WHERE business_id = ?", (biz["id"],))
-                biz["categories"] = [row[0] for row in cur.fetchall()]
-            
-            return businesses
+            return self._add_location_and_categories(cur, businesses)
+
+    def get_by_owner_id(self, owner_id: str, skip: int = 0, limit: int = 20) -> List[Dict[str, Any]]:
+        with get_db_cursor() as cur:
+            cur.execute("""
+                SELECT id, name, slug, owner_id, latitude, longitude, address, phone, email, description, avg_rating, review_count
+                FROM businesses
+                WHERE is_active = 1 AND owner_id = ?
+                ORDER BY created_at DESC
+                LIMIT ? OFFSET ?
+            """, (owner_id, limit, skip))
+            businesses = [dict(row) for row in cur.fetchall()]
+            return self._add_location_and_categories(cur, businesses)
 
     def get_by_id(self, business_id: str) -> Optional[Dict[str, Any]]:
         from database.db_sqlite import get_business_detail
@@ -68,11 +81,7 @@ class BusinessRepository:
                 WHERE is_active = 1 AND (name LIKE ? OR description LIKE ?)
             """, (f"%{query}%", f"%{query}%"))
             businesses = [dict(row) for row in cur.fetchall()]
-            for biz in businesses:
-                biz["location"] = {"lat": biz.get("latitude", 0), "lng": biz.get("longitude", 0)}
-                cur.execute("SELECT category_name FROM business_categories WHERE business_id = ?", (biz["id"],))
-                biz["categories"] = [row[0] for row in cur.fetchall()]
-            return businesses
+            return self._add_location_and_categories(cur, businesses)
 
     def create(self, data: Dict[str, Any]) -> Dict[str, Any]:
         biz_id = str(uuid.uuid4().hex[:32])

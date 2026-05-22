@@ -1,7 +1,8 @@
 from enum import Enum
 from datetime import datetime
 from typing import List, Optional
-from pydantic import BaseModel, EmailStr, Field, ConfigDict
+from pydantic import BaseModel, EmailStr, Field, ConfigDict, field_validator
+from app.core.security import validate_bcrypt_password_length
 
 
 class Role(str, Enum):
@@ -22,6 +23,11 @@ class UserCreate(UserBase):
     email: EmailStr = Field(..., description="Correo electrónico del usuario")
     password: str = Field(..., description="Contraseña segura")
     roles: List[Role] = Field(default=[Role.CUSTOMER], description="Roles iniciales del usuario")
+
+    @field_validator("password")
+    @classmethod
+    def validate_password_length(cls, value: str) -> str:
+        return validate_bcrypt_password_length(value)
 
     model_config = ConfigDict(
         json_schema_extra={

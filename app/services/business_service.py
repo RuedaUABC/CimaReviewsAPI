@@ -9,6 +9,9 @@ class BusinessService:
     def list_businesses(self, skip: int = 0, limit: int = 20) -> List[Dict[str, Any]]:
         return self.repository.get_all(skip, limit)
 
+    def list_businesses_by_user(self, user_id: str, skip: int = 0, limit: int = 20) -> List[Dict[str, Any]]:
+        return self.repository.get_by_owner_id(user_id, skip, limit)
+
     def get_nearby(self, lat: float, lng: float, radius_km: float = 5) -> List[Dict[str, Any]]:
         return self.repository.find_nearby(lat, lng, radius_km)
 
